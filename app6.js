@@ -1,48 +1,60 @@
-/* app6: atualizações (fatura, carteira, reserva) */
+/* app6: controle de contas (simplificado) */
 (function(){var st=document.createElement("style");st.textContent=".btn.btn2{color:var(--tx)}.ov{background:rgba(20,30,28,.38)}.opt{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);font-weight:600;text-align:left;font-size:15px}.opt b{margin-left:auto;font-weight:600;color:var(--mu)}.opt.on{border-color:var(--ac);background:var(--c4)}.opt.sec{background:transparent;color:var(--mu);font-weight:500}";document.head.appendChild(st)})();
+delete CATS["Reserva"];
 function fatPaga(k,v){var l=v.filter(function(o){return o.x.g==k});if(!l.length)return false;if((S.fp||{})[S.mes+"|"+k])return true;var m=l.filter(minha);return m.length>0&&m.every(pg)}
 function fatRows(v){return["Mercado Pago","Play","Nu"].map(function(k){var l=v.filter(function(o){return o.x.g==k});if(!l.length)return"";var t=l.reduce(function(a,o){return a+o.x.v},0),pd=fatPaga(k,v);
  return'<div class="row '+(pd?"done":"")+'"><div class="ic" style="background:var('+GC[k]+')">💳</div><div class="n"><b>Fatura '+k+'</b><small>'+(pd?"✔ paga · ":"")+'vence '+vtxt({g:k,dia:0},S.mes)+' · '+l.length+' lançamentos</small></div><span class="v">'+R(t)+'</span><input type="checkbox" '+(pd?"checked":"")+' onchange="pagaFat(\''+k+'\')"></div>'}).join("")}
-patchFn("resumo",[["gk=v.filter(function(o){return o.x.g==k&&minha(o)}),pd=gk.length&&gk.every(pg)","gk=0,pd=fatPaga(k,v)"],["else{t+=o.x.v;if(pg(o))pm+=o.x.v}","else if(o.x.cat!=\"Reserva\"){t+=o.x.v;if(pg(o))pm+=o.x.v}"]]);
-patchFn("importar",[["if(p.m){var x=S.items.find(function(i){return i.id==p.m});x.pago[p.mes]=true}","if(p.m){var x=S.items.find(function(i){return i.id==p.m}),rcx=x.q&&x.q!=\"Eu\";if(!rcx)x.pago[p.mes]=true;else if(CARDS.indexOf(x.g)<0||x.g==\"Outro\"){x.pg2=x.pg2||{};x.pg2[p.mes]=true}if(CARDS.indexOf(x.g)>-1&&x.g!=\"Outro\"&&/fatura/.test(norm(p.t))){S.fp=S.fp||{};S.fp[p.mes+\"|\"+x.g]=true}}"],["else if(p.g){","else if(p.g){S.fp=S.fp||{};S.fp[p.mes+\"|\"+p.g]=true;"],["if(o.x.g==p.g)o.x.pago[p.mes]=true","if(o.x.g==p.g&&minha(o))o.x.pago[p.mes]=true"],["else{S.banco=(+S.banco||0)-p.v;","else{if(!(p.m&&S.mov&&S.mov[p.mes+\"|\"+p.m])&&!(p.g&&S.mov&&S.mov[p.mes+\"|fat|\"+p.g]))S.banco=(+S.banco||0)-p.v;"],["v:p.v});S.banco=(+S.banco||0)+p.v}","v:p.v});if(!(p.rc&&S.mov&&S.mov[p.mes+\"|\"+p.rc]))S.banco=(+S.banco||0)+p.v}"]]);
-patchFn("row",[['" · 💸 "+x.q+" te deve"):"")','" · 💸 "+x.q+" te deve"):"")+(rc&&CARDS.indexOf(x.g)>-1&&x.g!="Outro"&&fatPaga(x.g,vis())?" · 💳 cartão pago":"")+(rc&&x.pg2&&x.pg2[S.mes]?" · ✔ parcela paga":"")']]);
-patchFn("add",[["S.items.push(o);","S.items.push(o);if(o.pay==\"Dinheiro\"&&!o.q)S.carteira=(+S.carteira||0)-o.v;"]]);
-function carteiraBlk(){return'<div style="background:var(--c4);border-radius:14px;padding:10px;margin:8px 0"><b>👛 Gastei em dinheiro</b><div class="grid2" style="margin:6px 0"><input id="cd1" placeholder="O que foi?"><input id="cv1" type="number" step="0.01" placeholder="Valor"></div><button class="chip on" onclick="baixaCart()">Dar baixa na carteira</button></div>'}
-patchFn("saldo",[["<p class=\"mu\">Entradas em '","'+carteiraBlk()+resLn()+'<p class=\"mu\">Entradas em '"]]);
-function baixaCart(){var v=parseFloat($("cv1").value),n=($("cd1").value||"").trim()||"Gasto em dinheiro";if(isNaN(v)||v<=0){alert("Coloque o valor gasto.");return}
- if(v>(+S.carteira||0)&&!confirm("Você tem só "+R(+S.carteira||0)+" na carteira. Dar baixa mesmo assim?"))return;
- var mes=tm(),pk={};pk[mes]=true;S.items.push({id:rid(),n:n,v:v,g:"Dia a dia",cur:0,tot:0,dia:new Date().getDate(),q:"",cat:guess(n),mes:mes,rec:false,pago:pk,pay:"Dinheiro"});
- S.carteira=(+S.carteira||0)-v;S.mes=mes;save();draw()}
-patchFn("analisa",[["vis(mes).filter(function(z){return !z.x.pago[mes]&&!used[z.x.id]})","vis(mes).filter(function(z){return (!z.x.pago[mes]||(S.mov&&(S.mov[mes+\"|\"+z.x.id]||(CARDS.indexOf(z.x.g)>-1&&S.mov[mes+\"|fat|\"+z.x.g]))))&&!used[z.x.id]})"]]);
-var FN=null,PQf=null;
-function aplicaMov(s,d){var i=(s&&s!="cart"&&s[0]=="c")?+s.slice(1):-1;if(s=="cart")S.carteira=Math.round(((+S.carteira||0)+d)*100)/100;else if(i>=0&&S.contas[i])S.contas[i].v=Math.round(((+S.contas[i].v||0)+d)*100)/100}
-function movSet(k,s,d){S.mov=S.mov||{};if(s!="none")S.mov[k]={s:s,d:d}}
-function movUndo(k){var r=S.mov&&S.mov[k];if(r){aplicaMov(r.s,-r.d);delete S.mov[k]}}
-function fonte(tit,v,sinal,cb){FN={cb:cb,v:v,sinal:sinal};var o=S.contas.map(function(c,i){return'<button class="opt" onclick="fonteOk(\'c'+i+'\')">🏦 '+c.n+'<b>'+R(c.v)+'</b></button>'}).join("");
- $("sh").innerHTML='<div class="top"><h1>'+tit+'</h1><button onclick="closeS();draw()">✕</button></div><p><b>'+(sinal<0?"Sai ":"Entra ")+R(v)+'</b>. '+(sinal<0?"De onde saiu o dinheiro?":"Onde o dinheiro entrou?")+'</p>'+o+'<button class="opt" onclick="fonteOk(\'cart\')">👛 Carteira (dinheiro)<b>'+R(S.carteira)+'</b></button><button class="opt sec" onclick="fonteOk(\'none\')">Não mexer no saldo</button>';$("ov").style.display="flex"}
-function fonteOk(s){var f=FN;FN=null;$("ov").style.display="none";if(s!="none")aplicaMov(s,f.sinal*f.v);f.cb(s)}
-function totFat(k){return vis().filter(function(o){return o.x.g==k}).reduce(function(a,o){return a+o.x.v},0)}
-function pagarFat(k,s,pre){var m=S.mes,tot=totFat(k);S.fp=S.fp||{};S.fp[m+"|"+k]=true;if(s!="none"){if(!pre)aplicaMov(s,-tot);movSet(m+"|fat|"+k,s,-tot)}vis().filter(function(o){return o.x.g==k&&minha(o)}).forEach(function(o){o.x.pago[m]=true});save();draw()}
-function pagaFat(k){var m=S.mes,v=vis(),on=fatPaga(k,v);S.fp=S.fp||{};
- if(on){movUndo(m+"|fat|"+k);S.fp[m+"|"+k]=false;v.filter(function(o){return o.x.g==k&&minha(o)}).forEach(function(o){o.x.pago[m]=false});save();draw();return}
- fonte("Pagar fatura "+k,totFat(k),-1,function(s){pagarFat(k,s,true)})}
+function pagarFat(k){var m=S.mes;S.fp=S.fp||{};S.fp[m+"|"+k]=true;vis().filter(function(o){return o.x.g==k&&minha(o)}).forEach(function(o){o.x.pago[m]=true});save();draw()}
+function pagaFat(k){var m=S.mes,v=vis(),on=fatPaga(k,v);S.fp=S.fp||{};if(on){S.fp[m+"|"+k]=false;v.filter(function(o){return o.x.g==k&&minha(o)}).forEach(function(o){o.x.pago[m]=false});save();draw()}else pagarFat(k)}
+var PQf=null;
 function PQ(){var f=PQf;PQf=null;$("ov").style.display="none";if(f)f()}
 function perguntaPaguei(t,sim,fn){PQf=fn;$("sh").innerHTML='<h1>'+t+'</h1><button class="opt on" onclick="PQ()">'+sim+'</button><button class="opt sec" onclick="PQf=null;$(\'ov\').style.display=\'none\';save();draw()">Ainda não</button>';$("ov").style.display="flex"}
-function tog(id){var x=S.items.find(function(i){return i.id==id}),m=S.mes,k=m+"|"+id,rc=x.q&&x.q!="Eu";
- if(x.pago[m]){movUndo(k);movUndo(k+"|p");if(x.pg2)x.pg2[m]=false;x.pago[m]=false;save();draw();return}
- if(x.g=="Dia a dia"||(CARDS.indexOf(x.g)>-1&&x.g!="Outro"&&!rc)){x.pago[m]=true;save();draw();return}
- if(rc){fonte("💸 "+x.q+" te pagou",x.v,1,function(s){x.pago[m]=true;movSet(k,s,x.v);
-  if(CARDS.indexOf(x.g)>-1&&x.g!="Outro"){if(fatPaga(x.g,vis())){save();draw()}else perguntaPaguei("Você já pagou a fatura do "+x.g+" com esse dinheiro?","Sim, paguei a fatura ("+R(totFat(x.g))+")",function(){pagarFat(x.g,s)})}
-  else perguntaPaguei("Você já pagou essa parcela ("+R(x.v)+")?","Sim, já paguei",function(){x.pg2=x.pg2||{};x.pg2[m]=true;if(s!="none"){aplicaMov(s,-x.v);movSet(k+"|p",s,-x.v)}save();draw()})});return}
- fonte("Pagar "+x.n,x.v,-1,function(s){x.pago[m]=true;movSet(k,s,-x.v);save();draw()})}
-function resLn(){return'<p>🐷 Reserva guardada: <b>'+R(S.reserva||0)+'</b> <span class="mu">(não entra no disponível)</span></p>'}
-patchFn("sheet",[["function sheet(){var f=F;","function sheet(){if(F.cat==\"Reserva\"&&!ed){sheetRes();return}var f=F;"]]);
-function sheetRes(){var f=F,fs=S.contas.map(function(c,i){return["c"+i,"🏦 "+c.n,R(c.v)]}).concat([["cart","👛 Carteira (dinheiro)",R(S.carteira)]]),src=f.src||"c0";if(!fs.some(function(a){return a[0]==src}))src=fs[0][0];f.src=src;
- $("sh").innerHTML='<div class="top"><h1>🐷 Guardar na reserva</h1><button onclick="closeS()">✕</button></div><br><input id="fv" type="number" inputmode="decimal" step="0.01" placeholder="R$ 0,00" style="font-size:26px;font-weight:700" value="'+(f.fv||"")+'"><div class="lab">Categoria</div>'+chips("cat",Object.keys(CATS),"Reserva")+'<div class="lab">De onde sai o dinheiro?</div>'+fs.map(function(a){return'<button class="opt '+(a[0]==src?"on":"")+'" onclick="sf(\'src\',\''+a[0]+'\')">'+a[1]+'<b>'+a[2]+'</b></button>'}).join("")+'<div class="lab" style="margin-top:12px">Data</div><input id="fdt" type="date" value="'+(f.fdt||iso())+'"><button class="btn" onclick="addRes()">Guardar na reserva</button>'}
-function addRes(){rd();var v=parseFloat(F.fv);if(isNaN(v)||v<=0){alert("Coloque o valor que você vai guardar.");return}var src=F.src||"c0",d=F.fdt||iso(),mes=d.slice(0,7),id=rid(),pk={};pk[mes]=true;
- S.items.push({id:id,n:"Reserva",v:v,g:"Dia a dia",cur:0,tot:0,dia:+d.slice(8)||0,q:"",cat:"Reserva",mes:mes,rec:false,pago:pk,pay:"Reserva"});
- aplicaMov(src,-v);movSet(mes+"|"+id,src,-v);S.reserva=Math.round(((S.reserva||0)+v)*100)/100;if(mes!=S.mes)S.mes=mes;save();closeS();draw()}
-patchFn("del",[["S.items=S.items.filter(function(i){return i.id!=ed});","var rx=S.items.find(function(i){return i.id==ed});if(rx&&rx.pay==\"Reserva\"){movUndo(rx.mes+\"|\"+rx.id);S.reserva=Math.max(0,Math.round(((S.reserva||0)-rx.v)*100)/100)}S.items=S.items.filter(function(i){return i.id!=ed});"]]);
+function tog(id){var x=S.items.find(function(i){return i.id==id}),m=S.mes,rc=x.q&&x.q!="Eu";
+ if(x.pago[m]){x.pago[m]=false;if(x.pg2)x.pg2[m]=false;save();draw();return}
+ x.pago[m]=true;
+ if(rc&&CARDS.indexOf(x.g)>-1&&x.g!="Outro"&&!fatPaga(x.g,vis()))perguntaPaguei("Você já pagou a fatura do "+x.g+"?","Sim, fatura paga",function(){pagarFat(x.g)});
+ else if(rc&&x.g=="Outro")perguntaPaguei("Você já pagou essa parcela ("+R(x.v)+")?","Sim, já paguei",function(){x.pg2=x.pg2||{};x.pg2[m]=true;save();draw()});
+ else{save();draw()}}
+patchFn("resumo",[["gk=v.filter(function(o){return o.x.g==k&&minha(o)}),pd=gk.length&&gk.every(pg)","gk=0,pd=fatPaga(k,v)"],["else{t+=o.x.v;if(pg(o))pm+=o.x.v}","else if(o.x.cat!=\"Reserva\"&&o.x.g!=\"Dia a dia\"){t+=o.x.v;if(pg(o))pm+=o.x.v}"],["h+=saldo();",""]]);
+patchFn("importar",[["if(p.m){var x=S.items.find(function(i){return i.id==p.m});x.pago[p.mes]=true}","if(p.m){var x=S.items.find(function(i){return i.id==p.m}),rcx=x.q&&x.q!=\"Eu\";if(!rcx)x.pago[p.mes]=true;else if(CARDS.indexOf(x.g)<0||x.g==\"Outro\"){x.pg2=x.pg2||{};x.pg2[p.mes]=true}if(CARDS.indexOf(x.g)>-1&&x.g!=\"Outro\"&&/fatura/.test(norm(p.t))){S.fp=S.fp||{};S.fp[p.mes+\"|\"+x.g]=true}}"],["else if(p.g){","else if(p.g){S.fp=S.fp||{};S.fp[p.mes+\"|\"+p.g]=true;"],["if(o.x.g==p.g)o.x.pago[p.mes]=true","if(o.x.g==p.g&&minha(o))o.x.pago[p.mes]=true"],["S.entradas.push({id:rid(),d:p.d,n:p.t||\"Depósito\",v:p.v});",""],["S.items.push({id:rid(),n:(p.t||\"Compra\").slice(0,40)","[].push({id:rid(),n:(p.t||\"Compra\").slice(0,40)"]]);
+patchFn("agenda",[["v=vis(),ch=","v=vis().filter(function(o){return o.x.g!=\"Dia a dia\"}),ch="],["S.entradas.forEach(","[].forEach("],["🟣 compra · 🔵 entrada · ✏️ anotação","🟣 compra · ✏️ anotação"]]);
+patchFn("row",[['" · 💸 "+x.q+" te deve"):"")','" · 💸 "+x.q+" te deve"):"")+(rc&&CARDS.indexOf(x.g)>-1&&x.g!="Outro"&&fatPaga(x.g,vis())?" · 💳 cartão pago":"")+(rc&&x.pg2&&x.pg2[S.mes]?" · ✔ parcela paga":"")']]);
+
+/* ---- novidades: vencimentos no Resumo, conta fixa em cartão, calculadora ---- */
+function rowRO(o){return row(o).replace(/<button class="x"[^>]*>✏️<\/button><input type="checkbox"[^>]*>/,"")}
+function contas(){var v=vis(),h="";GR.forEach(function(g){if(g=="Dia a dia")return;var l=v.filter(function(o){return o.x.g==g}),ex=g=="Fixas"?fatRows(v):"";if(!l.length&&!ex)return;
+ var t=l.reduce(function(a,o){return a+o.x.v},0)+(g=="Fixas"?fatTotal(v):0);h+='<h2>'+g+' · '+R(t)+(g=="Fixas"?" (com faturas)":"")+'</h2><div class="card">'+l.map(row).join("")+ex+"</div>"});
+ return h+'<p class="mu" style="text-align:center">Toque numa conta pra editar · marque ✔ quando pagar</p>'}
+patchFn("resumo",[['"</div>"+metodos(v);','"</div>";'],["h+='<h2>🛍️ Últimas compras do dia a dia</h2>","if(0)h+='<h2>🛍️ Últimas compras do dia a dia</h2>"],["h+='<h2>🏁 Parcelas acabando</h2>","h+=vencBlk(v);h+='<h2>🏁 Parcelas acabando</h2>"],["prox.slice(0,6).map(row)","prox.slice(0,6).map(rowRO)"]]);
+patchFn("sheet",[["h+='<div class=\"lab\">Como pagou?</div>'+chips(\"pay\",PAYS,f.pay);",""],["h+='<div class=\"lab\">Categoria</div>'","if(f.fix)h+='<div class=\"lab\">Fica em algum cartão?</div>'+chips(\"fc\",[\"Nenhum\"].concat(CARDS),f.fc||\"Nenhum\");h+='<div class=\"lab\">Categoria</div>'"]]);
+patchFn("add",[["o={g:\"Fixas\",rec:!t2","o={g:(CARDS.indexOf(f.fc)>-1?f.fc:\"Fixas\"),rec:!t2"]]);
+patchFn("openS",[["fix:x.rec&&x.g==\"Fixas\"||x.g==\"Fixas\",","fix:!!x.rec||x.g==\"Fixas\",fc:CARDS.indexOf(x.g)>-1?x.g:\"\","]]);
+patchFn("dicas",[["var v=vis().filter(function(o){return !o.x.q||o.x.q==\"Eu\"})","var v=vis().filter(function(o){return (!o.x.q||o.x.q==\"Eu\")&&o.x.g!=\"Dia a dia\"})"]]);
+patchFn("extrato",[["🆕 lançar","sem conta"],["💰 entrada","entrada (ignorada)"],["Importar '+(ok.length-nt)+' lançamentos","Dar baixa nas contas encontradas"],["✔ dá baixa · 🆕 vira compra · 💰 soma no saldo · ↔ transferência sua, não conta como entrada nem como gasto (","✔ dá baixa nas suas contas · 💸 recebido de alguém · ↔ transferência sua · o resto é ignorado ("]]);
+function vencBlk(v){var cs=["Mercado Pago","Play","Nu"].map(function(k){return'<div style="background:var('+GC[k]+');border-radius:14px;padding:8px;min-width:0"><div class="lab" style="margin:0;font-size:12px">'+k+'</div><div style="display:flex;align-items:center;gap:4px;margin:4px 0"><span style="font-size:13px">dia</span><input type="number" min="1" max="28" style="width:100%;min-width:0;padding:4px 6px" value="'+S.cartoes[k].venc+'" onchange="S.cartoes[\''+k+'\'].venc=+this.value;save();draw()"></div><small class="mu" style="display:block;font-size:12px">vence '+vtxt({g:k,dia:0},S.mes).split(" · ")[0]+'</small></div>'}).join("");
+ var fx=v.filter(function(o){return o.x.g=="Fixas"&&o.dia}).sort(function(a,b){return a.dia-b.dia}).map(function(o){return'<div class="row" onclick="openS(\''+o.x.id+'\')"><div class="ic" style="background:var(--c1)">'+(o.x.emo||CATS[o.x.cat]||"✨")+'</div><div class="n"><b>'+o.x.n+'</b><small>vence '+vtxt(o.x,S.mes)+'</small></div><span class="v">'+R(o.x.v)+'</span></div>'}).join("");
+ return'<h2>📅 Vencimentos</h2><div class="card"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+cs+'</div><div style="margin-top:10px">'+(fx||'<span class="mu">Toque numa conta fixa e preencha “Dia do vencimento”: ela aparece aqui.</span>')+'</div><p class="mu">Se cair em fim de semana ou feriado nacional, passa pro próximo dia útil.</p></div>'}
+/* calculadora */
+var CX="";
+function cav(s){var t=s.replace(/,/g,".").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-"),nums=[],ops=[],n="",i,c;
+ for(i=0;i<t.length;i++){c=t[i];if(/[0-9.]/.test(c))n+=c;else if(c=="-"&&n===""&&(i==0||/[*\/+\-]/.test(t[i-1])))n="-";else if(/[*\/+\-]/.test(c)){if(n===""||n=="-"||isNaN(+n))return null;nums.push(+n);ops.push(c);n=""}else return null}
+ if(n===""||n=="-"||isNaN(+n))return null;nums.push(+n);
+ var a=[nums[0]],p=[];for(i=0;i<ops.length;i++){var x=nums[i+1];if(ops[i]=="*")a[a.length-1]*=x;else if(ops[i]=="/"){if(x===0)return null;a[a.length-1]/=x}else{p.push(ops[i]);a.push(x)}}
+ var r=a[0];for(i=0;i<p.length;i++)r=p[i]=="+"?r+a[i+1]:r-a[i+1];return Math.round(r*1e10)/1e10}
+function cfmt(n){return String(n).replace(".",",")}
+function cdraw(){var r=cav(CX),tem=/[×÷−+]/.test(CX.replace(/^−/,"")),e=$("cex"),s=$("crs");if(!e)return;e.textContent=CX||" ";s.textContent=(tem&&r!==null)?"= "+cfmt(r):(CX===""?"0":(CX.length&&r===null&&tem?"…":CX))}
+function cadd(k){var ops="÷×−+",ult=CX.slice(-1);
+ if(k=="C")CX="";else if(k=="⌫")CX=CX.slice(0,-1);
+ else if(k=="="){var r=cav(CX);CX=r===null?(CX===""?"":"Erro"):cfmt(r);if(CX=="Erro"){cdraw();CX="";return}}
+ else if(ops.indexOf(k)>-1){if(CX===""){if(k=="−")CX="−"}else if(ops.indexOf(ult)>-1){if(CX.length>1||ult!="−")CX=CX.slice(0,-1)+k}else CX+=k}
+ else if(k==","){var seg=CX.split(/[÷×−+]/).pop();if(seg.indexOf(",")<0)CX+=(seg===""?"0":"")+","}
+ else CX+=k;
+ cdraw()}
+function calcToggle(){var c=$("calc");c.style.display=c.style.display=="block"?"none":"block";cdraw()}
+(function(){var st=document.createElement("style");st.textContent=".cbtn{position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;background:var(--card);color:var(--tx);border:1.5px solid var(--bd);font-size:24px;box-shadow:0 6px 18px rgba(120,100,170,.25);z-index:5;padding:0}.calc{position:fixed;left:14px;bottom:calc(82px + env(safe-area-inset-bottom,0px));width:264px;background:var(--card);color:var(--tx);border:1.5px solid var(--bd);border-radius:20px;padding:12px;box-shadow:0 10px 30px rgba(40,30,70,.3);z-index:8;display:none}.calc .cdsp{background:var(--c6);border-radius:12px;padding:8px 10px;text-align:right;min-height:62px}.calc #cex{color:var(--mu);font-size:13px;min-height:16px;word-break:break-all}.calc #crs{font-size:26px;font-weight:700;color:var(--tx);word-break:break-all}.ck{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.ck button{height:46px;border-radius:14px;border:0;background:var(--c6);color:var(--tx);font-size:18px;font-weight:600;padding:0}.ck button.op{background:var(--c4)}.ck button.eq{background:var(--c4);border:2px solid var(--ac)}";document.head.appendChild(st);
+ var b=document.createElement("button");b.className="cbtn";b.setAttribute("aria-label","Calculadora");b.textContent="🧮";b.onclick=calcToggle;document.body.appendChild(b);
+ var keys=["C","⌫","÷","×","7","8","9","−","4","5","6","+","1","2","3","=","0",","],c=document.createElement("div");c.id="calc";c.className="calc";
+ c.innerHTML='<div class="top"><b>🧮 Calculadora</b><button class="x" onclick="calcToggle()" aria-label="Fechar">✕</button></div><div class="cdsp"><div id="cex"> </div><div id="crs">0</div></div><div class="ck">'+keys.map(function(k){return'<button class="'+("÷×−+".indexOf(k)>-1?"op":k=="="?"eq":"")+'" onclick="cadd(\''+k+'\')">'+k+'</button>'}).join("")+'</div>';document.body.appendChild(c)})();
 function bkBanner(){if(!S.items.length)return'<div class="card" style="background:var(--c2)">👋 App vazio. Toque no ⚙️ (no alto) pra restaurar um backup, ou no + pra lançar.</div>';if(S.ultBackup==iso())return"";return'<div class="card" style="background:var(--c2)">💾 O backup de hoje ainda não foi feito. <button class="chip on" onclick="ajustes()">Fazer agora</button></div>'}
 function bkDia(){if(!S.items.length||S.ultBackup==iso()||S.lembrou==iso())return;var el=$("lk");if(el&&el.style.display!="none"&&pinCfg())return;S.lembrou=iso();save();
  $("sh").innerHTML='<h1>💾 Backup de hoje</h1><p class="mu">Seus dados ficam só neste aparelho. Que tal guardar uma cópia agora?</p><button class="opt on" onclick="compartilhar();closeS()">📤 Compartilhar (Drive, WhatsApp…)</button><button class="opt" onclick="baixar();closeS()">⬇️ Baixar arquivo</button><button class="opt sec" onclick="closeS()">Agora não</button>';$("ov").style.display="flex"}
